@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hayvonlar olami viktorinasi</title>
+<style>
+:root{
+  --bg1:#ffe259;--bg2:#ffa751;--card:#ffffff;--text:#2b2d42;--muted:#6b6f85;
+  --opt:#f1f5ff;--optb:#c9d6ff;--accent:#7b2ff7;--accent2:#f107a3;
+  --ok:#22c55e;--okbg:#dcfce7;--bad:#ef4444;--badbg:#fee2e2;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg1:#3a1c71;--bg2:#d76d77;--card:#1f2037;--text:#f4f4ff;--muted:#a9abc7;
+    --opt:#2c2e4f;--optb:#43467a;--okbg:#14532d;--badbg:#7f1d1d;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg1:#3a1c71;--bg2:#d76d77;--card:#1f2037;--text:#f4f4ff;--muted:#a9abc7;
+  --opt:#2c2e4f;--optb:#43467a;--okbg:#14532d;--badbg:#7f1d1d;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2));
+  color:var(--text);display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.card{
+  background:var(--card);width:100%;max-width:480px;border-radius:24px;padding:22px 18px;
+  box-shadow:0 12px 40px rgba(0,0,0,.25);max-height:100%;overflow-y:auto;
+}
+h1{margin:0 0 4px;font-size:1.5rem;text-align:center}
+.top{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted);font-weight:600;margin-bottom:8px}
+.bar{height:10px;background:var(--opt);border-radius:99px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+.emoji{font-size:3.2rem;text-align:center;margin-bottom:6px}
+.q{font-size:1.2rem;font-weight:700;text-align:center;margin:0 0 16px;line-height:1.35}
+.opts{display:grid;gap:10px}
+.opt{
+  font:inherit;font-size:1.05rem;font-weight:600;color:var(--text);text-align:left;
+  background:var(--opt);border:2px solid var(--optb);border-radius:16px;padding:14px 16px;
+  cursor:pointer;transition:transform .1s,background .2s,border-color .2s;
+}
+.opt:active{transform:scale(.97)}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.opt.dim{opacity:.6}
+.msg{min-height:1.5em;text-align:center;font-weight:700;margin:14px 0 4px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.btn{
+  display:block;width:100%;font:inherit;font-size:1.1rem;font-weight:800;color:#fff;border:0;
+  border-radius:16px;padding:15px;margin-top:10px;cursor:pointer;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  box-shadow:0 6px 16px rgba(123,47,247,.35);
+}
+.btn:active{transform:scale(.98)}
+.hidden{display:none}
+.score{font-size:3rem;font-weight:900;text-align:center;margin:6px 0;color:var(--accent)}
+.res{text-align:center;font-size:1.15rem;font-weight:600;margin:0 0 6px}
+</style>
+</head>
+<body>
+<main class="card">
+  <section id="quiz">
+    <h1>🦁 Hayvonlar olami</h1>
+    <div class="top"><span id="count"></span><span id="pts"></span></div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="emoji" id="emoji"></div>
+    <p class="q" id="question"></p>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg"></div>
+    <button class="btn hidden" id="next">Keyingi savol ➜</button>
+  </section>
+  <section id="result" class="hidden">
+    <div class="emoji" id="rEmoji"></div>
+    <h1>Viktorina tugadi!</h1>
+    <div class="score" id="rScore"></div>
+    <p class="res" id="rText"></p>
+    <button class="btn" id="again">🔄 Qaytadan oʻynash</button>
+  </section>
+</main>
+<script>
+var Q=[
+  
+  {e:"",q:"Quruqlikdagi eng katta hayvon qaysi?",o:["Begemot","Afrika fili","Karkidon","Jirafa"],a:1},
+  {e:"",q:"Quruqlikdagi eng tez yuguruvchi hayvon qaysi?",o:["Sher","Ot","Gepard","Boʻri"],a:2},
+  {e:"",q:"Quyidagilardan qaysi biri sutemizuvchi emas, baliq?",o:["Delfin","Kit","Koʻrshapalak","Akula"],a:3},
+  {e:"",q:"Ari bizga qanday foydali mahsulot beradi?",o:["Asal","Sut","Ipak","Tuxum"],a:0},
+  {e:"",q:"Quyidagi qushlardan qaysi biri ucha olmaydi?",o:["Burgut","Kaptar","Qaldirgʻoch","Pingvin"],a:3},
+  {e:"",q:"Eng baland boʻyli hayvon qaysi?",o:["Fil","Tuya","Jirafa","Ayiq"],a:2},
+  {e:"",q:"Qaysi hayvon “choʻl kemasi” deb ataladi?",o:["Tuya","Ot","Eshak","Echki"],a:0},
+  {e:"",q:"Qaysi qush asosan tunda ov qiladi?",o:["Chumchuq","Boyqush","Oqqush","Kaptar"],a:1},
+  {e:"",q:"Dunyodagi eng katta hayvon qaysi?",o:["Fil","Akula","Oq ayiq","Koʻk kit"],a:3},
+  {e:"",q:"Baqa qaysi hayvonlar guruhiga kiradi?",o:["Sudralib yuruvchilar","Baliqlar","Amfibiyalar","Sutemizuvchilar"],a:2},
+  {e:"",q:"Sakkizoyoqning nechta oyogʻi (tentakli) bor?",o:["6 ta","8 ta","10 ta","12 ta"],a:1},
+  {e:"",q:"Kapalak qaysi bosqichlardan oʻtib rivojlanadi?",o:["Tuxum → qurt → gʻumbak → kapalak","Tuxum → kapalak","Qurt → tuxum → kapalak","Gʻumbak → tuxum → qurt"],a:0},
+  {e:"",q:"Oq ayiq qayerda yashaydi?",o:["Afrika savannasida","Amazonka oʻrmonida","Avstraliyada","Arktikada (Shimoliy qutb)"],a:3},
+  {e:"",q:"Kenguru qaysi qitʼada yashaydi?",o:["Afrika","Avstraliya","Janubiy Amerika","Yevropa"],a:1},
+  {e:"",q:"Delfin qanday nafas oladi?",o:["Jabra bilan","Teri orqali","Oʻpka bilan","Qanotlari orqali"],a:2}
+
+];
+var i=0,score=0,locked=false;
+var $=function(id){return document.getElementById(id)};
+
+function show(){
+  var d=Q[i];locked=false;
+  $("count").textContent="Savol "+(i+1)+" / "+Q.length;
+  $("pts").textContent="⭐ "+score;
+  $("fill").style.width=(i/Q.length*100)+"%";
+  $("emoji").textContent=d.e;
+  $("question").textContent=d.q;
+  $("msg").textContent="";$("msg").className="msg";
+  $("next").classList.add("hidden");
+  $("next").textContent=(i===Q.length-1)?"Natijani koʻrish 🏆":"Keyingi savol ➜";
+  var box=$("opts");box.innerHTML="";
+  d.o.forEach(function(t,k){
+    var b=document.createElement("button");
+    b.className="opt";b.textContent=String.fromCharCode(65+k)+") "+t;
+    b.onclick=function(){pick(k)};
+    box.appendChild(b);
+  });
+}
+function pick(k){
+  if(locked)return;locked=true;
+  var d=Q[i],bs=$("opts").children;
+  for(var j=0;j<bs.length;j++){
+    bs[j].disabled=true;
+    if(j===d.a)bs[j].classList.add("ok");
+    else if(j===k)bs[j].classList.add("bad");
+    else bs[j].classList.add("dim");
+  }
+  if(k===d.a){score++;$("msg").textContent="✅ Toʻgʻri! Barakalla!";$("msg").className="msg ok";}
+  else{$("msg").textContent="❌ Notoʻgʻri. Toʻgʻri javob: "+d.o[d.a];$("msg").className="msg bad";}
+  $("pts").textContent="⭐ "+score;
+  $("next").classList.remove("hidden");
+}
+function finish(){
+  $("quiz").classList.add("hidden");$("result").classList.remove("hidden");
+  $("rScore").textContent=score+" / "+Q.length;
+  $("rText").textContent=Q.length+" tadan "+score+" ta toʻgʻri";
+  $("rEmoji").textContent=score===5?"🏆":score>=3?"🎉":"🐾";
+}
+$("next").onclick=function(){i++;if(i>=Q.length)finish();else show();};
+$("again").onclick=function(){i=0;score=0;$("result").classList.add("hidden");$("quiz").classList.remove("hidden");show();};
+show();
+</script>
+</body>
+</html>

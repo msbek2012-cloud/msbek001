@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CS 1.6 — 3D O'yin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* O'yin sahifasi — body scrollsiz */
+  html, body { height:100%; overflow:hidden; }
+  /* Navbar ustida, canvas pastda */
+  canvas { position:fixed; top:52px; left:0; width:100%; height:calc(100% - 52px); display:block; }
+  .h { position:fixed; background:rgba(0,0,0,.55); padding:6px 12px; border-radius:8px; font-weight:700; font-size:18px; color:#fff; }
+  #hp { left:12px; bottom:12px; }
+  #ammo { right:12px; bottom:12px; }
+  #cnt { left:50%; transform:translateX(-50%); top:64px; font-size:15px; }
+  #feed { right:12px; top:64px; font-size:13px; background:none; padding:0; text-align:right; }
+  #feed div { background:rgba(0,0,0,.55); margin-bottom:3px; padding:3px 8px; border-radius:6px; color:#fff; }
+  #cross { position:fixed; left:50%; top:calc(50% + 26px); width:22px; height:22px; transform:translate(-50%,-50%); color:#fff; pointer-events:none; }
+  #cross:before,#cross:after { content:""; position:absolute; background:currentColor; }
+  #cross:before { left:10px; top:0; width:2px; height:22px; }
+  #cross:after { top:10px; left:0; height:2px; width:22px; }
+  #dmg { position:fixed; top:52px; left:0; right:0; bottom:0; background:radial-gradient(transparent 40%,rgba(255,0,0,.55)); opacity:0; pointer-events:none; }
+  #msg { position:fixed; top:52px; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(0,0,0,.7); text-align:center; padding:16px; cursor:pointer; color:#fff; }
+  #msg b { font-size:42px; }
+  #msg span { font-size:17px; margin-top:10px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html">🏠 Bosh sahifa</a>
+  <a href="viktorina.html">🦁 Viktorina</a>
+  <a href="oyin.html" class="active">🎮 O'yin</a>
+  <a href="kalkulator.html">💰 Kalkulyator</a>
+</nav>
+
+<canvas id="v"></canvas>
+<div id="cross"></div><div id="dmg"></div>
+<div class="h" id="hp"></div><div class="h" id="ammo"></div><div class="h" id="cnt"></div><div class="h" id="feed"></div>
+<div id="msg"><b>CS 1.6 — 3D</b><span>Boshlash uchun bosing<br>WASD – yurish · Sichqoncha – nishon va otish<br>1 AK-47 · 2 Toʻpponcha · 3 Pichoq · R – oʻq toʻldirish<br>Sichqonchani qaytarish: Esc</span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a);
+const cv=$('v'),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true}),scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9ec9e8);scene.fog=new THREE.Fog(0x9ec9e8,30,90);
+const cam=new THREE.PerspectiveCamera(75,1,.1,200);cam.rotation.order='YXZ';scene.add(cam);
+scene.add(new THREE.HemisphereLight(0xffffff,0x667766,.95));
+const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(20,40,10);scene.add(sun);
+function rs(){const t=52;ren.setSize(innerWidth,innerHeight-t,false);cam.aspect=innerWidth/(innerHeight-t);cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+
+// ===== Xarita =====
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshLambertMaterial({color:0xb8b090}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+scene.add(new THREE.GridHelper(60,30,0x887f66,0x998f75));
+const map=[[0,-30,60,1,4],[0,30,60,1,4],[-30,0,1,60,4],[30,0,1,60,4],[-10,-8,1,18,3],[10,8,1,18,3],[0,0,6,6,3],[-18,10,6,1,3],[18,-10,6,1,3],[-20,-18,4,4,2],[20,18,4,4,2],[0,-20,10,1,3],[0,20,10,1,3]];
+const walls=[],boxes=[];
+map.forEach(([x,z,w,d,h],i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:i<4?0x7a7565:[0xa07850,0x8a8f95,0xb59a6a][i%3]}));m.position.set(x,h/2,z);scene.add(m);walls.push(m);boxes.push([x-w/2,x+w/2,z-d/2,z+d/2])});
+function blocked(x,z,r){if(Math.abs(x)>29.4-r||Math.abs(z)>29.4-r)return true;for(const[a,b,c,d]of boxes){const cx=Math.max(a,Math.min(x,b)),cz=Math.max(c,Math.min(z,d));if((x-cx)**2+(z-cz)**2<r*r)return true}return false}
+function mv(e,dx,dz){let b=false;if(!blocked(e.x+dx,e.z,e.r))e.x+=dx;else b=true;if(!blocked(e.x,e.z+dz,e.r))e.z+=dz;else b=true;return b}
+const lr=new THREE.Raycaster(),ray=new THREE.Raycaster();
+const eye=e=>new THREE.Vector3(e.x,1.5,e.z);
+function los(a,b){const p=eye(a),q=eye(b),d=p.distanceTo(q);lr.set(p,q.sub(p).normalize());lr.far=d;return lr.intersectObjects(walls).length===0}
+
+// ===== Qurollar =====
+const WP=[
+ {n:'AK-47',d:22,r:100,m:30,s:.025,rl:1500},
+ {n:'Toʻpponcha',d:25,r:280,m:12,s:.012,rl:1000},
+ {n:'Pichoq',d:55,r:450}
+];
+const vm=[0,1,2].map(()=>{const g=new THREE.Group();cam.add(g);return g});
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+const bx=(g,w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);g.add(m);return m};
+bx(vm[0],.07,.1,.7,0x333333,.28,-.25,-.6);bx(vm[0],.06,.08,.3,0x8b5a2b,.28,-.27,-.35);bx(vm[0],.04,.04,.25,0x222222,.28,-.23,-.95);
+bx(vm[1],.06,.1,.28,0x444444,.28,-.25,-.5);bx(vm[1],.05,.14,.07,0x222222,.28,-.33,-.4);
+{const k=bx(vm[2],.03,.04,.45,0xcccccc,.3,-.25,-.5);k.rotation.x=.4;bx(vm[2],.04,.05,.12,0x222222,.3,-.3,-.3)}
+
+// ===== Oʻyinchilar =====
+const ents=[];
+let player,state='menu',round=1,wins=0,yaw=0,pitch=0,kick=0,hitT=0,dmgT=0,down=false,feed=[];
+const keys={};
+
+function mkBot(team,name){
+ const g=new THREE.Group();g.rotation.order='YXZ';
+ const col=team?0xe8772e:0x2f7de1;
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1.1,12),mat(col));body.position.y=.75;
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mat(0xf1c27d));head.position.y=1.5;
+ const gun=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,.6),mat(0x222222));gun.position.set(.3,1,.4);
+ g.add(body,head,gun);scene.add(g);
+ const e={team,name,bot:true,g,body,head,r:.4,hp:100,alive:true,yaw:0,cd:0,dir:1,noise:0,nt:0,kills:0,x:0,z:0};
+ body.userData={bot:e};head.userData={bot:e,head:true};
+ return e;
+}
+function place(e,team){
+ let x,z;
+ do{x=team?rnd(14,26):rnd(-26,-14);z=team?rnd(-26,-14):rnd(14,26)}
+ while(blocked(x,z,.5)||ents.some(o=>Math.hypot(o.x-x,o.z-z)<1.5));
+ e.x=x;e.z=z;
+}
+function newRound(){
+ ents.forEach(e=>e.g&&scene.remove(e.g));ents.length=0;feed=[];
+ player={team:0,name:'Sen',bot:false,r:.4,hp:100,alive:true,kills:0,w:0,ammo:[30,12],rl:0,cd:0,x:0,z:0};
+ place(player,0);ents.push(player);
+ yaw=Math.PI*.75;pitch=0;
+ for(let i=1;i<10;i++){const b=mkBot(0,'Dost '+i);place(b,0);ents.push(b)}
+ for(let i=1;i<=10;i++){const b=mkBot(1,'Dushman '+i);place(b,1);ents.push(b)}
+ ents.forEach(e=>e.g&&e.g.position.set(e.x,0,e.z));
+ setW(0);state='play';$('msg').style.display='none';
+}
+function setW(i){player.w=i;vm.forEach((g,k)=>g.visible=k===i)}
+
+// ===== Jang =====
+function tr(a,b){
+ const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0xffd23f}));
+ scene.add(l);setTimeout(()=>scene.remove(l),60);
+}
+function hurt(t,d,by){
+ if(!t.alive)return;
+ t.hp-=d;if(t===player)dmgT=performance.now();
+ if(t.hp<=0){
+  t.alive=false;by.kills++;
+  feed.unshift({t:performance.now(),s:by.name+' ➜ '+t.name});
+  if(t.g){t.g.rotation.set(Math.PI/2,t.g.rotation.y,0);t.g.position.y=.35;t.body.material.color.set(0x777777)}
+ }
+}
+function reload(){
+ const p=player,w=WP[p.w],now=performance.now();
+ if(p.w>1||p.ammo[p.w]===w.m||now<p.rl)return;
+ p.rl=now+w.rl;const k=p.w;
+ setTimeout(()=>{p.ammo[k]=w.m},w.rl);
+}
+function pfire(now){
+ const p=player,w=WP[p.w];
+ if(now<p.cd||now<p.rl)return;
+ kick=1;
+ if(p.w===2){
+  p.cd=now+w.r;
+  const f=new THREE.Vector3();cam.getWorldDirection(f);
+  for(const o of ents)if(o.alive&&o.team!==0){
+   const dx=o.x-p.x,dz=o.z-p.z,d=Math.hypot(dx,dz);
+   if(d<2.4&&(dx*f.x+dz*f.z)/d>.5){hurt(o,w.d,p);hitT=now;break}
+  }
+  return;
+ }
+ if(p.ammo[p.w]<=0){reload();return}
+ p.ammo[p.w]--;p.cd=now+w.r;
+ ray.setFromCamera(new THREE.Vector2((Math.random()-.5)*w.s*10,(Math.random()-.5)*w.s*10),cam);
+ const tg=[...walls];
+ for(const o of ents)if(o.alive&&o.team===1)tg.push(o.body,o.head);
+ const h=ray.intersectObjects(tg)[0],from=cam.localToWorld(new THREE.Vector3(.25,-.2,-.8));
+ if(h){
+  tr(from,h.point);
+  const o=h.object.userData.bot;
+  if(o){hurt(o,w.d*(h.object.userData.head?2:1),p);hitT=now}
+ }else tr(from,ray.ray.at(60,new THREE.Vector3()));
+ pitch+=.006;
+}
+
+// ===== Bot aqli =====
+function botAI(e,dt,now){
+ if(!e.alive)return;
+ let t=null,bd=1e9;
+ for(const o of ents)if(o.alive&&o.team!==e.team){
+  const d=Math.hypot(o.x-e.x,o.z-e.z);
+  if(d<bd){bd=d;t=o}
+ }
+ if(!t)return;
+ const vis=bd<45&&los(e,t),aim=Math.atan2(t.x-e.x,t.z-e.z),sp=3*dt;
+ if(now>e.nt){e.nt=now+rnd(600,1400);e.noise=rnd(-1.2,1.2);e.dir=Math.random()<.5?1:-1}
+ let b;
+ if(vis){
+  e.yaw=aim;const f=bd>12?1:0;
+  b=mv(e,(Math.sin(aim)*f+Math.cos(aim)*e.dir*.8)*sp,(Math.cos(aim)*f-Math.sin(aim)*e.dir*.8)*sp);
+  if(now>e.cd){
+   e.cd=now+rnd(350,650);
+   tr(eye(e),eye(t));
+   if(Math.random()<.22)hurt(t,t.bot?12:7,e);
+  }
+ }else{
+  e.yaw=aim+e.noise;
+  b=mv(e,Math.sin(e.yaw)*sp,Math.cos(e.yaw)*sp);
+ }
+ if(b)e.noise=rnd(-2.5,2.5);
+ e.g.position.set(e.x,0,e.z);e.g.rotation.y=e.yaw;
+}
+
+// ===== Yangilash =====
+function update(dt,now){
+ const p=player;
+ if(p.alive){
+  yaw+=((keys.arrowleft?1:0)-(keys.arrowright?1:0))*2*dt;
+  const fw=(keys.w?1:0)-(keys.s?1:0),rt=(keys.d?1:0)-(keys.a?1:0);
+  if(fw||rt){
+   const l=Math.hypot(fw,rt),sp=5*dt/l;
+   mv(p,(-Math.sin(yaw)*fw+Math.cos(yaw)*rt)*sp,(-Math.cos(yaw)*fw-Math.sin(yaw)*rt)*sp);
+  }
+  if(down&&p.w===0)pfire(now);
+ }
+ pitch=Math.max(-1.3,Math.min(1.3,pitch));
+ cam.position.set(p.x,1.6,p.z);cam.rotation.set(pitch,yaw,0);
+ ents.forEach(e=>e.bot&&botAI(e,dt,now));
+ if(!ents.some(e=>e.alive&&e.team===1)){state='won';wins++;endMsg('GʻALABA! 🎉')}
+ else if(!p.alive||!ents.some(e=>e.alive&&e.team===0)){state='lost';endMsg('Yutqazding 😅')}
+ kick*=.8;vm.forEach(g=>g.position.z=kick*.06);
+ feed=feed.filter(f=>now-f.t<4000);
+}
+function endMsg(t){
+ document.exitPointerLock&&document.exitPointerLock();
+ const m=$('msg');
+ m.innerHTML='<b>'+t+'</b><span>Davom etish uchun bosing yoki Enter</span>';
+ m.style.display='flex';
+}
+function hud(now){
+ if(!player)return;
+ const p=player,w=WP[p.w];
+ $('hp').textContent='❤ '+Math.max(0,p.hp);
+ $('ammo').textContent=w.n+(p.w<2?' '+(now<p.rl?'toʻldirilmoqda...':p.ammo[p.w]+' / '+w.m):'');
+ $('cnt').textContent='Dostlar: '+ents.filter(e=>e.alive&&e.team===0).length+'  Dushmanlar: '+ents.filter(e=>e.alive&&e.team===1).length+'  Raund '+round+'  Gʻalaba: '+wins;
+ $('feed').innerHTML=feed.slice(0,6).map(f=>'<div>'+f.s+'</div>').join('');
+ $('cross').style.color=now-hitT<150?'#f33':'#fff';
+ $('dmg').style.opacity=Math.max(0,1-(now-dmgT)/500);
+}
+
+// ===== Boshqaruv =====
+const clock=new THREE.Clock();
+function loop(){
+ const dt=Math.min(clock.getDelta(),.05),now=performance.now();
+ if(state==='play')update(dt,now);
+ ren.render(scene,cam);hud(now);requestAnimationFrame(loop);
+}
+function lock(){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}
+function next(){if(state==='won')round++;newRound();lock()}
+addEventListener('mousemove',e=>{
+ if(state!=='play')return;
+ if(document.pointerLockElement===cv||down){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022}
+});
+addEventListener('mousedown',()=>{
+ if(state!=='play'){next();return}
+ if(document.pointerLockElement!==cv)lock();
+ down=true;
+ if(player.alive&&player.w!==0)pfire(performance.now());
+});
+addEventListener('mouseup',()=>down=false);
+addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();keys[k]=true;
+ if(state!=='play'){if(k==='enter')next();return}
+ if(k==='1')setW(0);if(k==='2')setW(1);if(k==='3')setW(2);if(k==='r')reload();
+ if(' wasd'.includes(k)||k.startsWith('arrow'))e.preventDefault();
+});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+newRound();state='menu';$('msg').style.display='flex';loop();
+</script>
+</body>
+</html>
+

@@ -1,0 +1,208 @@
+/* ===== Umumiy stillar ===== */
+:root {
+  --bg1: #667eea;
+  --bg2: #764ba2;
+  --card: #ffffff;
+  --text: #2b2d42;
+  --muted: #6b6f85;
+  --accent: #7b2ff7;
+  --accent2: #f107a3;
+  --nav-bg: rgba(255,255,255,.12);
+  --nav-hover: rgba(255,255,255,.25);
+  --nav-active: rgba(255,255,255,.35);
+  box-sizing: border-box;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--text);
+  background: linear-gradient(135deg, var(--bg1), var(--bg2));
+}
+
+/* ===== Navigatsiya ===== */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 16px;
+  background: rgba(0,0,0,.25);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 2px 16px rgba(0,0,0,.18);
+}
+.navbar a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: .95rem;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: var(--nav-bg);
+  transition: background .2s, transform .15s;
+}
+.navbar a:hover { background: var(--nav-hover); transform: translateY(-1px); }
+.navbar a.active { background: var(--nav-active); box-shadow: 0 0 0 2px rgba(255,255,255,.4); }
+
+/* ===== Sahifa kontenti ===== */
+.page-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+.page-title {
+  text-align: center;
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 900;
+  margin-bottom: 8px;
+  text-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.page-subtitle {
+  text-align: center;
+  color: rgba(255,255,255,.8);
+  font-size: 1.1rem;
+  font-weight: 500;
+  margin-bottom: 32px;
+}
+
+/* ===== Kartochkalar (Bosh sahifa) ===== */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+}
+.feature-card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,.15);
+  transition: transform .2s, box-shadow .2s;
+  text-decoration: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.feature-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 48px rgba(0,0,0,.22);
+}
+.feature-card .card-emoji {
+  font-size: 3.5rem;
+  margin-bottom: 12px;
+}
+.feature-card .card-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.feature-card .card-desc {
+  font-size: .95rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+.feature-card .card-btn {
+  display: inline-block;
+  padding: 10px 28px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: .95rem;
+  color: #fff;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  box-shadow: 0 4px 14px rgba(123,47,247,.3);
+  transition: transform .15s;
+  margin-top: auto;
+}
+.feature-card:hover .card-btn { transform: scale(1.04); }
+
+/* ===== Ichki sahifa kartochkasi ===== */
+.inner-card {
+  background: var(--card);
+  max-width: 520px;
+  margin: 0 auto;
+  border-radius: 24px;
+  padding: 28px 22px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.2);
+}
+
+/* ===== Kalkulyator stili ===== */
+.calc-card { max-width: 480px; }
+.calc-card h2 {
+  text-align: center;
+  font-size: 1.4rem;
+  margin-bottom: 20px;
+  color: var(--text);
+}
+.calc-card .field {
+  margin-bottom: 14px;
+}
+.calc-card label {
+  display: block;
+  font-weight: 600;
+  font-size: .9rem;
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+.calc-card input {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 1rem;
+  border: 2px solid #e2e5ef;
+  border-radius: 12px;
+  outline: none;
+  transition: border-color .2s;
+}
+.calc-card input:focus { border-color: var(--accent); }
+.calc-card .calc-btn {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #fff;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  box-shadow: 0 6px 16px rgba(123,47,247,.3);
+  margin-top: 8px;
+  transition: transform .15s;
+}
+.calc-card .calc-btn:hover { transform: scale(1.02); }
+.calc-card .calc-btn:active { transform: scale(.98); }
+.calc-card .result {
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f0f4ff;
+  min-height: 50px;
+}
+
+/* ===== O'yin wrapper ===== */
+.game-wrap {
+  position: fixed;
+  inset: 0;
+  top: 52px; /* navbar balandligi */
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 600px) {
+  .navbar { gap: 4px; padding: 10px 8px; }
+  .navbar a { font-size: .82rem; padding: 7px 12px; }
+  .page-title { font-size: 1.5rem; }
+  .cards-grid { grid-template-columns: 1fr; }
+  .page-wrap { padding: 20px 12px 32px; }
+}
+

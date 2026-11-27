@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <title>Sayohat xarajati</title>
+</head>
+<body>
+  <h1>Do‘stlar bilan sayohat: har kim qancha to‘laydi?</h1>
+  <input id="taksi" type="number" placeholder="Taksi (so‘m)">
+  <input id="ovqat" type="number" placeholder="Ovqat (so‘m)">
+  <input id="chipta" type="number" placeholder="Chipta (so‘m)">
+  <input id="kishi" type="number" placeholder="Necha kishi">
+  <button onclick="hisoblash()">Hisoblash</button>
+  <p id="javob"></p>
+
+  <script>
+    function hisoblash() {
+      const taksi = Number(document.getElementById("taksi").value);
+      const ovqat = Number(document.getElementById("ovqat").value);
+      const chipta = Number(document.getElementById("chipta").value);
+      const kishi = Number(document.getElementById("kishi").value);
+
+      if (kishi <= 0) {
+        document.getElementById("javob").textContent = "Kishilar sonini to‘g‘ri kiriting.";
+        return;
+      }
+
+      const jami = taksi + ovqat + chipta;
+      const harKishi = jami / kishi;
+
+      document.getElementById("javob").textContent =
+        "Jami: " + jami.toLocaleString("ru-RU") + " so‘m. " +
+        "Har bir kishi: " + harKishi.toLocaleString("ru-RU") + " so‘m";
+    }
+  </script>
+</body>
+</html>

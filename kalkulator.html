@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sayohat kalkulyatori</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html">🏠 Bosh sahifa</a>
+  <a href="viktorina.html">🦁 Viktorina</a>
+  <a href="oyin.html">🎮 O'yin</a>
+  <a href="kalkulator.html" class="active">💰 Kalkulyator</a>
+</nav>
+
+<div class="page-wrap">
+  <h1 class="page-title">💰 Sayohat kalkulyatori</h1>
+  <p class="page-subtitle">Do'stlar bilan sayohat — har kim qancha to'laydi?</p>
+
+  <div class="inner-card calc-card">
+    <div class="field">
+      <label for="taksi">🚕 Taksi xarajati</label>
+      <input id="taksi" type="number" placeholder="Masalan: 50000">
+    </div>
+    <div class="field">
+      <label for="ovqat">🍽️ Ovqat xarajati</label>
+      <input id="ovqat" type="number" placeholder="Masalan: 120000">
+    </div>
+    <div class="field">
+      <label for="chipta">🎫 Chipta xarajati</label>
+      <input id="chipta" type="number" placeholder="Masalan: 30000">
+    </div>
+    <div class="field">
+      <label for="kishi">👥 Necha kishi</label>
+      <input id="kishi" type="number" placeholder="Masalan: 4">
+    </div>
+    <button class="calc-btn" onclick="hisoblash()">Hisoblash</button>
+    <div class="result" id="javob"></div>
+  </div>
+</div>
+
+<script>
+  function hisoblash() {
+    const taksi = Number(document.getElementById("taksi").value);
+    const ovqat = Number(document.getElementById("ovqat").value);
+    const chipta = Number(document.getElementById("chipta").value);
+    const kishi = Number(document.getElementById("kishi").value);
+
+    if (kishi <= 0) {
+      document.getElementById("javob").textContent = "⚠️ Kishilar sonini to'g'ri kiriting.";
+      return;
+    }
+
+    const jami = taksi + ovqat + chipta;
+    const harKishi = jami / kishi;
+
+    document.getElementById("javob").innerHTML =
+      "💵 Jami: <strong>" + jami.toLocaleString("ru-RU") + " so'm</strong><br>" +
+      "👤 Har bir kishi: <strong>" + harKishi.toLocaleString("ru-RU") + " so'm</strong>";
+  }
+</script>
+</body>
+</html>
+
